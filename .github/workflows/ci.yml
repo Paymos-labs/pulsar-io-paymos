@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ["17", "21"]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ matrix.java }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+
+      - name: Build and verify with Maven
+        run: mvn --batch-mode --no-transfer-progress clean verify
+
+      - name: Verify Pulsar IO connector JAR layout
+        run: |
+          python3 - <<'PY'
+          import pathlib, zipfile
+
+          jar_path = pathlib.Path("target/pulsar-io-paymos-1.0.0.jar")
+          assert jar_path.is_file(), f"Missing connector JAR: {jar_path}"
+
+          with zipfile.ZipFile(jar_path, "r") as jf:
+              entries = set(jf.namelist())
+              pulsar_leaks = [e for e in entries if e.startswith("org/apache/pulsar/")]
+              assert not pulsar_leaks, f"pulsar-io-core leaked into JAR: {pulsar_leaks[:5]}"
+              assert "META-INF/LICENSE" in entries, "Missing META-INF/LICENSE in connector JAR"
+              desc_path = "META-INF/services/pulsar-io.yaml"
+              assert desc_path in entries, f"Missing {desc_path}"
+              desc = jf.read(desc_path).decode("utf-8")
+              assert "name: paymos" in desc
+              assert "sourceClass: io.paymos.pulsar.PaymosWebhookSource" in desc
+              assert "sinkClass: io.paymos.pulsar.PaymosInvoiceSink" in desc
+
+          print("Pulsar IO connector JAR verified:", jar_path)
+          PY

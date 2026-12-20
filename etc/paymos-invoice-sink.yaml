@@ -1,0 +1,21 @@
+tenant: "public"
+namespace: "default"
+name: "paymos-commands-sink"
+inputs:
+  - "persistent://public/default/paymos-commands"
+className: "io.paymos.pulsar.PaymosInvoiceSink"
+parallelism: 1
+configs:
+  apiBaseUrl: "https://api.paymos.io"
+  allowLoopbackHttp: false
+  defaultProjectId: "prj_example"
+  httpTimeoutMs: 10000
+  httpMaxRetries: 2
+  verifyServerTimeOnStart: true
+secrets:
+  paymosApiKey:
+    path: "paymos/api"
+    key: "payment_key"
+  paymosApiSecret:
+    path: "paymos/api"
+    key: "payment_secret"

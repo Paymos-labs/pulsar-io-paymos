@@ -1,0 +1,4 @@
+name: paymos
+description: Apache Pulsar IO Source and Sink connector for Paymos custodial crypto payments
+sourceClass: io.paymos.pulsar.PaymosWebhookSource
+sinkClass: io.paymos.pulsar.PaymosInvoiceSink

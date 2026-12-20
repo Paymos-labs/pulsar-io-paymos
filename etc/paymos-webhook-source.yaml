@@ -1,0 +1,24 @@
+tenant: "public"
+namespace: "default"
+name: "paymos-webhooks"
+topicName: "persistent://public/default/paymos-events"
+className: "io.paymos.pulsar.PaymosWebhookSource"
+parallelism: 1
+configs:
+  bindHost: "127.0.0.1"
+  bindPort: 8080
+  webhookPath: "/webhooks/paymos"
+  toleranceSeconds: 300
+  maxBodyBytes: 262144
+  readTimeoutMs: 5000
+  dedupMaxEntries: 10000
+  dedupTtlSeconds: 600
+  maxPendingRecords: 1000
+  expectedEnvironment: "any"
+secrets:
+  paymosWebhookSecret:
+    path: "paymos/webhook"
+    key: "primary"
+  paymosSecondaryWebhookSecret:
+    path: "paymos/webhook"
+    key: "secondary"
