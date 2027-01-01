@@ -33,9 +33,13 @@ jobs:
       - name: Verify Pulsar IO connector JAR layout
         run: |
           python3 - <<'PY'
-          import pathlib, zipfile
+          import pathlib, xml.etree.ElementTree as ET, zipfile
 
-          jar_path = pathlib.Path("target/pulsar-io-paymos-1.0.0.jar")
+          pom_root = ET.parse("pom.xml").getroot()
+          ns = {"m": pom_root.tag.split("}")[0].strip("{")} if "}" in pom_root.tag else {}
+          version = (pom_root.findtext("m:version", namespaces=ns) if ns else pom_root.findtext("version")).strip()
+
+          jar_path = pathlib.Path(f"target/pulsar-io-paymos-{version}.jar")
           assert jar_path.is_file(), f"Missing connector JAR: {jar_path}"
 
           with zipfile.ZipFile(jar_path, "r") as jf:
